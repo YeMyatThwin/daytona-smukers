@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
+load_dotenv(ROOT.parent / ".env")  # shared .env at the repo root
 # python.org builds on macOS ship without CA certificates, which breaks the Daytona SDK.
 os.environ.setdefault("SSL_CERT_FILE", certifi.where())
 RULES = yaml.safe_load((ROOT / "config/rules.yaml").read_text())
