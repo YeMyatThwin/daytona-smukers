@@ -443,3 +443,15 @@ def build_telegram_application():
     app.add_handler(CallbackQueryHandler(on_callback))
     app.add_handler(MessageHandler(filters.VOICE, on_voice_reply))
     return app
+
+
+if __name__ == "__main__":
+    from app.db import init_db
+    from app.seed import seed_database
+
+    init_db()
+    with get_session() as s:
+        seed_database(s)
+    print("Starting Heatwave Alert Router Telegram bot (long polling)...")
+    build_telegram_application().run_polling()
+
