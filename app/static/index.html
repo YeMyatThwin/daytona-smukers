@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heatwave Alert Router — Marine Parade CC Mission Control</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --surface-muted: #f0f2f5;
+      --border: #dfe3ea;
+      --text: #151b26;
+      --muted: #5a6475;
+      --primary: #0f4c81;
+      --primary-hover: #0b3a63;
+      --high: #d93829;
+      --high-bg: #fdeceb;
+      --mod: #d97706;
+      --mod-bg: #fef3e2;
+      --low: #1b8a5a;
+      --low-bg: #e7f6ef;
+      --cool: #0284c7;
+      --cool-bg: #e6f4fb;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #d93829, #f59e0b);
+      color: #fff; font-weight: 800; font-size: 19px;
+      display: grid; place-items: center;
+    }
+    .brand h1 { margin: 0; font-size: 1.08rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { margin: 0; font-size: 0.78rem; color: var(--muted); }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.74rem; font-weight: 600;
+      padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-muted); color: var(--text);
+    }
+    .pill.safe { background: var(--low-bg); border-color: #b7e4cf; color: var(--low); }
+    .pill.warn { background: var(--high-bg); border-color: #f6c2bc; color: var(--high); }
+    .pill.info { background: var(--cool-bg); border-color: #bae0f5; color: var(--cool); }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;
+      align-items: center;
+    }
+    button {
+      font-family: inherit; font-size: 0.84rem; font-weight: 600;
+      padding: 9px 14px; border-radius: 8px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+    button:hover { background: var(--surface-muted); }
+    button:active { transform: translateY(1px); }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger { background: var(--high); color: #fff; border-color: var(--high); }
+    button.sm { padding: 5px 10px; font-size: 0.76rem; }
+    button.ok { background: var(--low); color: #fff; border-color: var(--low); }
+
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-val { font-size: 1.65rem; font-weight: 800; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 0.76rem; color: var(--muted); }
+
+    .tabs {
+      display: flex; gap: 6px; border-bottom: 1px solid var(--border);
+      margin-bottom: 18px; overflow-x: auto;
+    }
+    .tab-btn {
+      border: none; border-bottom: 2px solid transparent; border-radius: 0;
+      background: transparent; color: var(--muted); padding: 10px 14px; font-size: 0.88rem;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: transparent; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow); margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 4px; font-size: 1rem; font-weight: 700; }
+    .card-sub { margin: 0 0 12px; font-size: 0.8rem; color: var(--muted); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); background: var(--surface-muted); }
+    td.num { font-variant-numeric: tabular-nums; }
+    tr:hover td { background: #fafbfc; }
+
+    .band-tag {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+    }
+    .band-high { background: var(--high-bg); color: var(--high); }
+    .band-moderate { background: var(--mod-bg); color: var(--mod); }
+    .band-low { background: var(--low-bg); color: var(--low); }
+
+    .map-shell {
+      position: relative; width: 100%; height: 390px; border-radius: 10px;
+      background: linear-gradient(180deg, #eef6fa 0%, #f8fafc 60%, #e7f0f5 100%);
+      border: 1px solid var(--border); overflow: hidden;
+    }
+    .map-legend {
+      position: absolute; bottom: 10px; left: 10px;
+      background: rgba(255,255,255,0.92); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 8px; font-size: 0.72rem;
+      display: flex; gap: 12px; flex-wrap: wrap;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: middle; }
+    .map-tooltip {
+      position: absolute; pointer-events: none; display: none;
+      background: #151b26; color: #fff; padding: 8px 10px; border-radius: 8px;
+      font-size: 0.75rem; max-width: 240px; box-shadow: 0 6px 18px rgba(0,0,0,0.22); z-index: 10;
+    }
+
+    .copilot-form { display: flex; gap: 8px; margin-bottom: 12px; }
+    .copilot-form input {
+      flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      font-family: inherit; font-size: 0.88rem;
+    }
+    pre.sql-box {
+      background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px;
+      font-size: 0.78rem; overflow-x: auto; margin: 10px 0;
+    }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; z-index: 50;
+      background: #151b26; color: #fff; padding: 10px 14px; border-radius: 10px;
+      font-size: 0.82rem; box-shadow: 0 10px 25px rgba(0,0,0,0.25); display: none;
+    }
+    .draft-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px;
+      background: #fafbfc;
+    }
+    .timeline-item {
+      border-left: 3px solid var(--primary); padding: 6px 0 6px 12px; margin-bottom: 8px; font-size: 0.82rem;
+    }
+    .timeline-step { font-weight: 700; color: var(--primary); }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">°C</div>
+      <div>
+        <h1>Heatwave Alert Router — Marine Parade CC</h1>
+        <p>Block-level WBGT prediction · Telegram check-ins · Volunteer escalation · Daytona sandbox copilot</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="pill safe">Privacy Guard: Block-level only</span>
+      <span class="pill info" id="status-mode">Loading status…</span>
+      <span class="pill warn">Emergencies: Call 995</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="controls">
+      <button class="primary" onclick="simulateHotDay()">Simulate Hot Afternoon &amp; Alert</button>
+      <button onclick="refreshForecasts()">Refresh NEA + Open-Meteo</button>
+      <button onclick="advanceClock(31)">Clock +31m (Reminders)</button>
+      <button onclick="advanceClock(46)">Clock +46m (Volunteers)</button>
+      <button onclick="advanceClock(62)">Clock +62m (Duty Officer)</button>
+      <button onclick="runReplay()">Run Full Fake-Clock Replay</button>
+      <button onclick="loadAll()">Reload</button>
+    </div>
+
+    <section class="kpis">
+      <div class="kpi"><div class="kpi-label">Enrolled Residents</div><div class="kpi-val" id="kpi-res">—</div><div class="kpi-sub" id="kpi-hv">— high vulnerability</div></div>
+      <div class="kpi"><div class="kpi-label">Peak Block WBGT</div><div class="kpi-val" id="kpi-wbgt">—</div><div class="kpi-sub" id="kpi-peak-blk">—</div></div>
+      <div class="kpi"><div class="kpi-label">Alerts &amp; Reply Rate</div><div class="kpi-val" id="kpi-alerts">—</div><div class="kpi-sub" id="kpi-reply">—</div></div>
+      <div class="kpi"><div class="kpi-label">Open Tasks</div><div class="kpi-val" id="kpi-tasks">—</div><div class="kpi-sub" id="kpi-officer">— duty officer alerts</div></div>
+      <div class="kpi"><div class="kpi-label">Budget Guard (AI)</div><div class="kpi-val" id="kpi-cost">$0.00</div><div class="kpi-sub" id="kpi-tokens">0 tokens logged</div></div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" onclick="switchTab('map', this)">Geo-Thermal Map (F1/F3)</button>
+      <button class="tab-btn" onclick="switchTab('alerts', this)">Alerts &amp; Escalations (F2/F5)</button>
+      <button class="tab-btn" onclick="switchTab('copilot', this)">Operator Copilot (F6)</button>
+      <button class="tab-btn" onclick="switchTab('broadcasts', this)">Broadcasts &amp; Cost Guard</button>
+    </nav>
+
+    <section id="tab-map" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Marine Parade Block Heat Map</h2>
+          <p class="card-sub">Bubble size = enrolled residents per block (no unit numbers displayed). Toggle layers below.</p>
+          <div style="display:flex; gap:14px; flex-wrap:wrap; margin-bottom:10px; font-size:0.78rem;">
+            <label><input type="checkbox" id="layer-blocks" checked onchange="renderMap()"> Heat &amp; residents</label>
+            <label><input type="checkbox" id="layer-cool" checked onchange="renderMap()"> Cooling places</label>
+            <label><input type="checkbox" id="layer-vols" checked onchange="renderMap()"> Volunteers (home block)</label>
+            <label><input type="checkbox" id="layer-tasks" checked onchange="renderMap()"> Open tasks</label>
+          </div>
+          <div class="map-shell" id="map-shell">
+            <svg id="heat-map" width="100%" height="100%" viewBox="0 0 680 390" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="map-tooltip" id="map-tooltip"></div>
+            <div class="map-legend">
+              <span><i class="dot" style="background:var(--high)"></i>High (&ge;33°C)</span>
+              <span><i class="dot" style="background:var(--mod)"></i>Moderate (31–32.9°C)</span>
+              <span><i class="dot" style="background:var(--low)"></i>Low (&lt;31°C)</span>
+              <span><i class="dot" style="background:var(--cool); border-radius:2px; transform:rotate(45deg)"></i>Cooling Place</span>
+              <span><i class="dot" style="background:#7c3aed"></i>Volunteer</span>
+              <span><i class="dot" style="background:#dc2626; border:2px solid #fff; box-shadow:0 0 0 1px #dc2626"></i>Open Task</span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2 id="chart-title">24h WBGT Forecast Curve</h2>
+          <p class="card-sub">Hourly WBGT with confidence band and MOM thresholds (31°C / 33°C). Click any block on the map.</p>
+          <svg id="wbgt-chart" width="100%" height="260" viewBox="0 0 500 260"></svg>
+          <div id="selected-block-meta" class="muted" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>All Marine Parade Blocks (Ranked by Forecast Peak WBGT)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Block</th><th>Peak WBGT</th><th>Band</th><th>Heat Offset</th>
+                <th>Residents</th><th>High-Vuln</th><th>Volunteers</th><th>Non-Replies</th><th>Confidence</th>
+              </tr>
+            </thead>
+            <tbody id="blocks-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-alerts" class="tab-panel">
+      <div class="card">
+        <h2>Volunteer Tasks (F5 Escalation Queue)</h2>
+        <p class="card-sub">Unit numbers are locked until a vetted volunteer accepts. Every task includes "If this is an emergency, call 995."</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Block</th><th>Offered To</th><th>Accepted By</th><th>Status</th><th>Outcome</th><th>Actions</th></tr></thead>
+            <tbody id="tasks-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Resident Alerts (F2 Telegram Check-ins)</h2>
+        <p class="card-sub">Simulate tapping <strong>I'm OK</strong> or <strong>I need help</strong> directly from Telegram.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Block</th><th>WBGT</th><th>Lang</th><th>Tier</th><th>Status</th><th>Caregiver</th><th>Cool Place</th><th>Simulate Reply</th></tr></thead>
+            <tbody id="alerts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="replay-card" style="display:none;">
+        <h2>Deterministic Fake-Clock Replay Timeline</h2>
+        <div id="replay-timeline"></div>
+      </div>
+    </section>
+
+    <section id="tab-copilot" class="tab-panel">
+      <div class="card">
+        <h2>Staff Copilot (Schema-Only SQL → Daytona Sandbox → Summary)</h2>
+        <p class="card-sub">Qwen sees only the anonymised table schema (zero names/unit numbers). SQL runs read-only against a stripped snapshot.</p>
+        <form class="copilot-form" onsubmit="askCopilot(event)">
+          <input id="copilot-input" value="Which blocks have the most non-replies today?" placeholder="Ask about non-replies, hottest blocks, open tasks, or draft a broadcast..." />
+          <button class="primary" type="submit">Ask Copilot</button>
+        </form>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <button class="sm" onclick="setQ('Which blocks have the most non-replies today?')">Non-replies by block</button>
+          <button class="sm" onclick="setQ('Which blocks are hottest and have the most high vulnerability residents?')">Hottest blocks</button>
+          <button class="sm" onclick="setQ('Summarize open volunteer tasks and outcomes')">Open tasks</button>
+          <button class="sm" onclick="setQ('Draft a broadcast for tomorrow\'s heatwave')">Draft broadcast</button>
+        </div>
+        <div id="copilot-output"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div>
+            <h2>Daily Heatwave Event Summary (qwen-flash)</h2>
+            <p class="card-sub" style="margin-bottom:0;">Summarizes aggregate alerts, reply rate, escalations, and outcomes (zero PII sent to LLM).</p>
+          </div>
+          <button class="primary" onclick="loadDailySummary()">Generate Daily Summary</button>
+        </div>
+        <div id="daily-summary-out" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-broadcasts" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Human-Approved Broadcast Queue</h2>
+          <p class="card-sub">No copilot-drafted broadcast is sent without explicit CC duty officer approval.</p>
+          <div id="broadcasts-list"></div>
+        </div>
+        <div class="card">
+          <h2>CostLog &amp; Token Budget Guards</h2>
+          <p class="card-sub">Daily token caps protect the US$10 Qwen hackathon credit.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Model</th><th>Calls</th><th>Tokens</th><th>Daily Cap</th><th>Fallbacks</th><th>Est. USD</th></tr></thead>
+              <tbody id="costs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let state = { blocks: [], places: [], alerts: [], tasks: [], broadcasts: [], stats: null, selectedBlockId: null };
+
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function bandColor(band) {
+      if (band === 'high') return '#d93829';
+      if (band === 'moderate') return '#d97706';
+      return '#1b8a5a';
+    }
+
+    async function api(path, opts) {
+      const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    }
+
+    async function loadAll() {
+      const [health, stats, risk, places, alerts, tasks, bcs] = await Promise.all([
+        api('/health'), api('/stats'), api('/risk'), api('/cooling-places'),
+        api('/alerts'), api('/tasks'), api('/broadcasts')
+      ]);
+      state.stats = stats;
+      state.blocks = risk.blocks;
+      state.places = places.cooling_places;
+      state.alerts = alerts.alerts;
+      state.tasks = tasks.tasks;
+      state.broadcasts = bcs.broadcasts;
+      if (!state.selectedBlockId && state.blocks.length) state.selectedBlockId = state.blocks[0].block_id;
+
+      const ig = health.integrations;
+      const modeBits = [];
+      if (ig.qwen_configured) modeBits.push('Qwen');
+      if (ig.daytona_configured) modeBits.push('Daytona');
+      if (ig.telegram_configured) modeBits.push('Telegram');
+      document.getElementById('status-mode').textContent = modeBits.length ? `Live: ${modeBits.join(' · ')}` : 'Demo Safe Mode (No Paid Spend)';
+
+      renderKPIs();
+      renderMap();
+      renderChart();
+      renderBlocksTable();
+      renderTasks();
+      renderAlerts();
+      renderBroadcasts();
+      renderCosts();
+    }
+
+    function renderKPIs() {
+      const s = state.stats;
+      document.getElementById('kpi-res').textContent = s.enrolled_residents;
+      document.getElementById('kpi-hv').textContent = `${s.high_vulnerability_residents} high-vulnerability · ${s.vetted_volunteers} volunteers`;
+      const hottest = state.blocks[0];
+      document.getElementById('kpi-wbgt').textContent = hottest && hottest.peak_wbgt_c != null ? `${hottest.peak_wbgt_c.toFixed(1)}°C` : '—';
+      document.getElementById('kpi-peak-blk').textContent = hottest ? hottest.name : '—';
+      document.getElementById('kpi-alerts').textContent = `${s.alerts_total}`;
+      document.getElementById('kpi-reply').textContent = `${s.reply_rate_pct}% replied · ${s.alerts_non_replies} non-replies`;
+      document.getElementById('kpi-tasks').textContent = s.tasks_open;
+      document.getElementById('kpi-officer').textContent = `${s.duty_officer_alerts} duty officer alert(s)`;
+      document.getElementById('kpi-cost').textContent = `$${s.costs.total_cost_usd.toFixed(4)}`;
+      document.getElementById('kpi-tokens').textContent = `${s.costs.total_tokens.toLocaleString()} tokens logged`;
+    }
+
+    function renderMap() {
+      const svg = document.getElementById('heat-map');
+      const tip = document.getElementById('map-tooltip');
+      const allPts = [...state.blocks, ...state.places];
+      if (!allPts.length) return;
+      const lats = allPts.map(p => p.lat), lons = allPts.map(p => p.lon);
+      const minLat = Math.min(...lats) - 0.001, maxLat = Math.max(...lats) + 0.001;
+      const minLon = Math.min(...lons) - 0.001, maxLon = Math.max(...lons) + 0.001;
+      const proj = (lat, lon) => [
+        48 + ((lon - minLon) / (maxLon - minLon)) * 584,
+        340 - ((lat - minLat) / (maxLat - minLat)) * 290
+      ];
+
+      let out = '';
+      // Subtle grid lines
+      for (let x = 60; x < 640; x += 65) out += `<line x1="${x}" y1="20" x2="${x}" y2="360" stroke="#e2e8f0" stroke-dasharray="3,4" />`;
+      for (let y = 40; y < 360; y += 60) out += `<line x1="30" y1="${y}" x2="650" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,4" />`;
+      out += `<text x="580" y="370" font-size="11" fill="#64748b">Marine Parade (ECP side)</text>`;
+
+      const showBlocks = document.getElementById('layer-blocks')?.checked ?? true;
+      const showCool = document.getElementById('layer-cool')?.checked ?? true;
+      const showVols = document.getElementById('layer-vols')?.checked ?? true;
+      const showTasks = document.getElementById('layer-tasks')?.checked ?? true;
+
+      // Cooling places (blue diamonds)
+      if (showCool) {
+        state.places.forEach(p => {
+          const [x, y] = proj(p.lat, p.lon);
+          out += `<g class="map-node" data-tip="${esc(p.name)} (${esc(p.category)})\nOpen ${String(p.open_hour).padStart(2,'0')}:00–${String(p.close_hour).padStart(2,'0')}:00">
+            <rect x="${x-7}" y="${y-7}" width="14" height="14" fill="#0284c7" stroke="#fff" stroke-width="2" transform="rotate(45 ${x} ${y})" />
+          </g>`;
+        });
+      }
+
+      // Blocks (heat + resident counts)
+      if (showBlocks) {
+        state.blocks.forEach(b => {
+          const [x, y] = proj(b.lat, b.lon);
+          const r = 11 + b.resident_count * 4.5;
+          const selected = b.block_id === state.selectedBlockId;
+          const fill = bandColor(b.peak_band);
+          out += `<g class="map-node" style="cursor:pointer" data-blk="${esc(b.block_id)}" data-tip="${esc(b.name)}\nPeak WBGT: ${b.peak_wbgt_c ?? '—'}°C (${b.peak_band.toUpperCase()})\nResidents: ${b.resident_count} · Non-replies: ${b.non_reply_count}">
+            <circle cx="${x}" cy="${y}" r="${r + 8}" fill="${fill}" opacity="0.14" />
+            <circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" opacity="0.88" stroke="${selected ? '#151b26' : '#fff'}" stroke-width="${selected ? 3 : 1.5}" />
+            <text x="${x}" y="${y+4}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${b.resident_count}</text>
+          </g>`;
+        });
+      }
+
+      // Volunteers by registered home block (purple badges)
+      if (showVols) {
+        state.blocks.filter(b => b.volunteer_count > 0).forEach(b => {
+          const [x, y] = proj(b.lat, b.lon);
+          const vx = x + 18, vy = y - 14;
+          out += `<g class="map-node" data-tip="Volunteers @ ${esc(b.name)}\n${b.volunteer_count} vetted volunteer(s) by registered home block">
+            <circle cx="${vx}" cy="${vy}" r="9" fill="#7c3aed" stroke="#fff" stroke-width="1.8" />
+            <text x="${vx}" y="${vy+3}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">V${b.volunteer_count}</text>
+          </g>`;
+        });
+      }
+
+      // Open escalation tasks (pulsing red ring badges)
+      if (showTasks) {
+        state.blocks.filter(b => b.open_task_count > 0).forEach(b => {
+          const [x, y] = proj(b.lat, b.lon);
+          const tx = x - 18, ty = y - 14;
+          out += `<g class="map-node" data-tip="Open Tasks @ ${esc(b.name)}\n${b.open_task_count} open volunteer/duty-officer task(s)">
+            <circle cx="${tx}" cy="${ty}" r="11" fill="none" stroke="#dc2626" stroke-width="2" opacity="0.6" />
+            <circle cx="${tx}" cy="${ty}" r="8" fill="#dc2626" stroke="#fff" stroke-width="1.8" />
+            <text x="${tx}" y="${ty+3}" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">!${b.open_task_count}</text>
+          </g>`;
+        });
+      }
+      svg.innerHTML = out;
+
+      svg.querySelectorAll('.map-node').forEach(node => {
+        node.addEventListener('mouseenter', e => {
+          tip.textContent = node.getAttribute('data-tip');
+          tip.style.whiteSpace = 'pre-line';
+          tip.style.display = 'block';
+        });
+        node.addEventListener('mousemove', e => {
+          const rect = document.getElementById('map-shell').getBoundingClientRect();
+          tip.style.left = Math.min(rect.width - 200, e.clientX - rect.left + 12) + 'px';
+          tip.style.top = Math.max(8, e.clientY - rect.top - 14) + 'px';
+        });
+        node.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+        const blkId = node.getAttribute('data-blk');
+        if (blkId) node.addEventListener('click', () => { state.selectedBlockId = blkId; renderMap(); renderChart(); });
+      });
+    }
+
+    function renderChart() {
+      const blk = state.blocks.find(b => b.block_id === state.selectedBlockId) || state.blocks[0];
+      const svg = document.getElementById('wbgt-chart');
+      if (!blk || !blk.hourly || !blk.hourly.length) { svg.innerHTML = ''; return; }
+      document.getElementById('chart-title').textContent = `24h WBGT Forecast — ${blk.name}`;
+      document.getElementById('selected-block-meta').textContent =
+        `Static heat offset: +${blk.heat_offset_c.toFixed(2)}°C · Building density: ${blk.building_density} · Tree cover: ${blk.tree_cover_pct}% · Enrolled residents: ${blk.resident_count}`;
+
+      const pts = blk.hourly;
+      const minY = 24, maxY = 39;
+      const xOf = i => 42 + (i / (pts.length - 1)) * 442;
+      const yOf = v => 224 - ((Math.max(minY, Math.min(maxY, v)) - minY) / (maxY - minY)) * 195;
+
+      let s = '';
+      // Band thresholds
+      [31, 33].forEach(th => {
+        const y = yOf(th);
+        const col = th === 33 ? '#d93829' : '#d97706';
+        s += `<line x1="42" y1="${y}" x2="484" y2="${y}" stroke="${col}" stroke-dasharray="4,4" opacity="0.7" />`;
+        s += `<text x="6" y="${y+4}" font-size="10" font-weight="700" fill="${col}">${th}°C</text>`;
+      });
+
+      // Confidence band polygon
+      const upper = pts.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.confidence_high_c).toFixed(1)}`).join(' ');
+      const lower = [...pts].reverse().map((p, i) => `${xOf(pts.length - 1 - i).toFixed(1)},${yOf(p.confidence_low_c).toFixed(1)}`).join(' ');
+      s += `<polygon points="${upper} ${lower}" fill="#0f4c81" opacity="0.12" />`;
+
+      // Main line
+      const line = pts.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.forecast_wbgt_c).toFixed(1)}`).join(' ');
+      s += `<polyline points="${line}" fill="none" stroke="#0f4c81" stroke-width="2.5" stroke-linejoin="round" />`;
+      pts.forEach((p, i) => {
+        if (i % 4 === 0 || i === pts.length - 1) {
+          const hh = p.target_time.slice(11, 16);
+          s += `<text x="${xOf(i)}" y="246" text-anchor="middle" font-size="10" fill="#64748b">${hh}</text>`;
+        }
+        s += `<circle cx="${xOf(i)}" cy="${yOf(p.forecast_wbgt_c)}" r="2.8" fill="${bandColor(p.band)}" />`;
+      });
+      svg.innerHTML = s;
+    }
+
+    function renderBlocksTable() {
+      document.getElementById('blocks-tbody').innerHTML = state.blocks.map(b => `
+        <tr onclick="state.selectedBlockId='${b.block_id}';renderMap();renderChart();" style="cursor:pointer;">
+          <td><strong>${b.name}</strong></td>
+          <td class="num">${b.peak_wbgt_c != null ? b.peak_wbgt_c.toFixed(2) + '°C' : '—'}</td>
+          <td><span class="band-tag band-${b.peak_band}">${b.peak_band}</span></td>
+          <td class="num">+${b.heat_offset_c.toFixed(2)}°C</td>
+          <td class="num">${b.resident_count}</td>
+          <td class="num">${b.high_vulnerability_count}</td>
+          <td class="num">${b.volunteer_count}</td>
+          <td class="num">${b.non_reply_count}</td>
+          <td>${b.low_confidence ? 'Low' : 'High'}</td>
+        </tr>`).join('');
+    }
+
+    function renderTasks() {
+      const tb = document.getElementById('tasks-tbody');
+      if (!state.tasks.length) {
+        tb.innerHTML = '<tr><td colspan="7" class="muted">No volunteer tasks yet. Simulate a hot afternoon and escalate or tap "I need help".</td></tr>';
+        return;
+      }
+      tb.innerHTML = state.tasks.map(t => {
+        const firstVol = t.offered_volunteer_ids[0] || 'V-01';
+        let acts = '';
+        if (t.status === 'offered') acts = `<button class="sm primary" onclick="taskAction(${t.id},'accept','${firstVol}')">Accept (${firstVol})</button>`;
+        else if (t.status === 'accepted') acts = `<button class="sm" onclick="taskAction(${t.id},'arrive','${t.accepted_volunteer_id}')">Arrived</button>`;
+        else if (t.status === 'arrived' || t.status === 'duty_officer_alerted') {
+          const actor = t.accepted_volunteer_id || 'cc_duty_officer';
+          acts = `<button class="sm ok" onclick="taskClose(${t.id},'${actor}','ok')">OK</button>
+                  <button class="sm" onclick="taskClose(${t.id},'${actor}','brought_to_cool_place')">Cool place</button>
+                  <button class="sm danger" onclick="taskClose(${t.id},'${actor}','called_995')">995</button>`;
+        }
+        return `<tr>
+          <td>#${t.id}</td><td>${t.block_name}</td><td>${t.offered_volunteer_ids.join(', ') || 'None'}</td>
+          <td>${t.accepted_volunteer_id || '—'}</td><td><strong>${t.status}</strong></td><td>${t.outcome || '—'}</td><td>${acts}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderAlerts() {
+      const tb = document.getElementById('alerts-tbody');
+      if (!state.alerts.length) {
+        tb.innerHTML = '<tr><td colspan="9" class="muted">No alerts sent yet. Click "Simulate Hot Afternoon & Alert" above.</td></tr>';
+        return;
+      }
+      tb.innerHTML = state.alerts.map(a => {
+        const sim = ['sent', 'reminded'].includes(a.status)
+          ? `<button class="sm ok" onclick="replyAlert(${a.id},'ok')">I'm OK</button> <button class="sm danger" onclick="replyAlert(${a.id},'help')">Need help</button>`
+          : '—';
+        return `<tr>
+          <td>#${a.id}</td><td>${a.block_name}</td><td class="num">${a.forecast_wbgt_c.toFixed(1)}°C</td>
+          <td>${a.language.toUpperCase()}</td><td>${a.vulnerability_tier}</td><td><strong>${a.status}</strong></td>
+          <td>${a.caregiver_notified ? 'Yes' : 'No'}</td><td>${a.cool_place_name || '—'}</td><td>${sim}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderBroadcasts() {
+      const el = document.getElementById('broadcasts-list');
+      if (!state.broadcasts.length) {
+        el.innerHTML = '<p class="muted">No broadcast drafts queued. Ask the Copilot to "Draft a broadcast for tomorrow\'s heatwave".</p>';
+        return;
+      }
+      el.innerHTML = state.broadcasts.map(d => `
+        <div class="draft-card">
+          <div style="display:flex; justify-content:space-between; gap:8px;">
+            <strong>#${esc(d.id)} ${esc(d.title)}</strong>
+            <span class="band-tag ${d.status === 'approved' ? 'band-low' : 'band-moderate'}">${esc(d.status)}</span>
+          </div>
+          <p style="margin:8px 0; font-size:0.84rem;">${esc(d.body_text)}</p>
+          ${d.status === 'pending_approval' ? `
+            <button class="sm ok" onclick="approveBroadcast(${Number(d.id)}, true)">Approve &amp; Queue</button>
+            <button class="sm danger" onclick="approveBroadcast(${Number(d.id)}, false)">Reject</button>
+          ` : `<span class="muted">Reviewed by ${esc(d.approved_by || 'staff')}</span>`}
+        </div>`).join('');
+    }
+
+    function renderCosts() {
+      const byModel = state.stats.costs.by_model || {};
+      const keys = Object.keys(byModel);
+      const tb = document.getElementById('costs-tbody');
+      if (!keys.length) {
+        tb.innerHTML = '<tr><td colspan="6" class="muted">No AI calls logged yet.</td></tr>';
+        return;
+      }
+      tb.innerHTML = keys.map(k => {
+        const m = byModel[k];
+        return `<tr><td>${k}</td><td class="num">${m.calls}</td><td class="num">${m.tokens.toLocaleString()}</td>
+          <td class="num">${m.daily_cap.toLocaleString()}</td><td class="num">${m.fallbacks}</td><td class="num">$${m.cost_usd.toFixed(5)}</td></tr>`;
+      }).join('');
+    }
+
+    async function refreshForecasts() {
+      const r = await api('/risk/refresh', { method: 'POST' });
+      toast(`Forecasts refreshed · Peak WBGT ${r.peak_wbgt_c}°C`);
+      await loadAll();
+    }
+    async function simulateHotDay() {
+      const r = await api('/alerts/trigger', { method: 'POST', body: JSON.stringify({ force_hot_peak_c: 35.0, use_ai_writer: true }) });
+      toast(`Created ${r.alerts_created} alert(s)`);
+      await loadAll();
+    }
+    async function advanceClock(mins) {
+      const r = await api('/escalations/tick', { method: 'POST', body: JSON.stringify({ advance_minutes: mins }) });
+      toast(`+${mins}m tick: reminders=${r.reminders_sent}, dispatched=${r.tasks_dispatched}, officer=${r.duty_officer_alerts}`);
+      await loadAll();
+    }
+    async function replyAlert(id, reply) {
+      await api(`/alerts/${id}/reply`, { method: 'POST', body: JSON.stringify({ reply }) });
+      toast(`Alert #${id} reply recorded: ${reply}`);
+      await loadAll();
+    }
+    async function taskAction(id, action, vol) {
+      const r = await api(`/tasks/${id}/action`, { method: 'POST', body: JSON.stringify({ action, volunteer_id: vol }) });
+      if (r.unit_number) toast(`Task #${id} accepted by ${vol} · Unit unlocked: ${r.unit_number}`);
+      else toast(`Task #${id} updated: ${action}`);
+      await loadAll();
+    }
+    async function taskClose(id, actor, outcome) {
+      await api(`/tasks/${id}/action`, { method: 'POST', body: JSON.stringify({ action: 'close', volunteer_id: actor, outcome }) });
+      toast(`Task #${id} closed (${outcome})`);
+      await loadAll();
+    }
+    async function runReplay() {
+      const r = await api('/replay/run', { method: 'POST' });
+      const card = document.getElementById('replay-card');
+      card.style.display = 'block';
+      document.getElementById('replay-timeline').innerHTML = r.timeline.map(item =>
+        `<div class="timeline-item"><span class="timeline-step">${item.step}</span> · <span class="muted">${item.time}</span><br>${item.detail}</div>`
+      ).join('');
+      switchTab('alerts', document.querySelectorAll('.tab-btn')[1]);
+      toast(`Replay complete: ${r.alerts_sent} alerts, ${r.total_tasks} tasks`);
+    }
+    function setQ(q) { document.getElementById('copilot-input').value = q; }
+    async function askCopilot(e) {
+      e.preventDefault();
+      const q = document.getElementById('copilot-input').value.trim();
+      if (!q) return;
+      const out = document.getElementById('copilot-output');
+      out.innerHTML = '<p class="muted">Running read-only SQL on anonymised block snapshot…</p>';
+      const r = await api('/copilot/ask', { method: 'POST', body: JSON.stringify({ question: q, prefer_daytona: true }) });
+      const cols = r.rows.length ? Object.keys(r.rows[0]) : [];
+      const table = r.rows.length ? `<div class="table-wrap"><table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+        <tbody>${r.rows.map(row => `<tr>${cols.map(c => `<td>${esc(row[c] ?? '—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+      out.innerHTML = `
+        <p><strong>Answer:</strong> ${esc(r.answer)}</p>
+        <p class="muted">Execution: <code>${esc(r.execution_mode)}</code> · Rows: ${esc(r.row_count)}${r.draft_broadcast_id ? ` · Draft #${esc(r.draft_broadcast_id)} queued for approval!` : ''}</p>
+        <pre class="sql-box">${esc(r.sql)}</pre>
+        ${table}
+      `;
+      await loadAll();
+    }
+    async function approveBroadcast(id, approve) {
+      await api(`/broadcasts/${id}/approve`, { method: 'POST', body: JSON.stringify({ approved_by: 'CC Duty Officer', approve }) });
+      toast(`Broadcast #${id} ${approve ? 'approved' : 'rejected'}`);
+      await loadAll();
+    }
+    async function loadDailySummary() {
+      const box = document.getElementById('daily-summary-out');
+      box.innerHTML = '<p class="muted">Generating daily event summary…</p>';
+      const r = await api('/copilot/summary');
+      box.innerHTML = `<div class="draft-card"><p style="margin:0 0 6px;">${esc(r.summary)}</p>
+        <span class="muted">Model: <code>${esc(r.model || 'qwen-flash')}</code> · Reply rate: ${esc(r.reply_rate_pct)}% · Fallback: ${esc(r.fallback_used)}</span></div>`;
+      await loadAll();
+    }
+
+    loadAll().catch(err => toast('Failed to load API: ' + err.message));
+  </script>
+</body>
+</html>
