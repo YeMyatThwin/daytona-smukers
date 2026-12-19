@@ -1,0 +1,17 @@
+# Safety rules. Only people edit this file; no model output can change it.
+bands: {moderate: 31.0, high: 33.0}        # forecast WBGT in deg C
+lead_hours:
+  standard: {high: 2}                      # moderate = morning advisory
+  high_vulnerability: {moderate: 2, high: 4}
+advisory_hour: 8
+high_vulnerability_min_score: 2            # 75-84 = 1, 85+ = 2, each yes/no flag = 1
+escalation_minutes: {reminder: 30, volunteer: 45, volunteer_accept: 15}
+volunteers_per_task: 3
+quiet_hours: {start: 22, end: 7}           # holds new alerts, except high-band ones
+forecast: {max_bias: 3.0, bias_decay_hours: 6, stale_obs_minutes: 60, stale_forecast_hours: 12}
+max_walk_minutes: 10
+daily_token_caps: {default: 200000}        # per model; TTS counts characters
+usd_per_million_tokens:                    # [input, output] estimates; check the console
+  qwen-flash: [0.05, 0.40]
+  qwen-plus: [0.40, 1.20]
+  default: [1.0, 3.0]

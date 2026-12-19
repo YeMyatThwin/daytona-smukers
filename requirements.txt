@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+sqlmodel>=0.0.30
+apscheduler<4
+openai
+httpx
+pyyaml
+python-dotenv
+daytona[v0-sdk]>=2
+tzdata
+pytest
+certifi

@@ -1,0 +1,4 @@
+block_id,address,lat,lon,heat_offset
+MT50,Blk 50 Marine Terrace,1.305336,103.915839,0.4
+MT15,Blk 15 Marine Terrace,1.304613,103.914068,0.6
+MPC80,Blk 80 Marine Parade Central,1.302314,103.907827,0.8
