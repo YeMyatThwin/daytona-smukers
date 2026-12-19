@@ -1,0 +1,138 @@
+# Heatwave Alert Router — Rules & Safety Configuration
+# NON-NEGOTIABLE: Fixed rules decide who gets alerted, when, and how escalations run.
+# The LLM NEVER modifies thresholds, timers, or recipient lists.
+
+version: "1.0"
+pilot_area: "Marine Parade"
+timezone: "Asia/Singapore"
+emergency_number: "995"
+
+# Singapore MOM WBGT heat-stress bands (°C)
+wbgt_bands:
+  low_max: 31.0        # < 31.0°C -> no alert
+  moderate_max: 33.0   # 31.0 to < 33.0°C -> moderate band
+  # >= 33.0°C -> high-risk band
+
+# Lead times & required actions per WBGT band and vulnerability tier
+# Alert actions: "none" | "morning_advisory" | "alert"
+alert_matrix:
+  low:
+    standard:
+      action: "none"
+      lead_time_hours: 0
+      check_in_required: false
+      copy_caregiver: false
+      volunteer_standby: false
+    high:
+      action: "none"
+      lead_time_hours: 0
+      check_in_required: false
+      copy_caregiver: false
+      volunteer_standby: false
+  moderate:
+    standard:
+      action: "morning_advisory"
+      lead_time_hours: 0
+      check_in_required: false
+      copy_caregiver: false
+      volunteer_standby: false
+    high:
+      action: "alert"
+      lead_time_hours: 2
+      check_in_required: true
+      copy_caregiver: false
+      volunteer_standby: false
+  high:
+    standard:
+      action: "alert"
+      lead_time_hours: 2
+      check_in_required: true
+      copy_caregiver: false
+      volunteer_standby: false
+    high:
+      action: "alert"
+      lead_time_hours: 4
+      check_in_required: true
+      copy_caregiver: true
+      volunteer_standby: true
+
+# Quiet hours in Asia/Singapore (24h). Overridden ONLY during active high-risk (>= 33°C) events.
+quiet_hours:
+  start_hour: 22
+  end_hour: 7
+  override_on_high_risk: true
+
+# Escalation timers (minutes from initial alert send)
+escalation:
+  reminder_after_minutes: 30          # 1 reminder + caregiver notification
+  volunteer_dispatch_after_minutes: 45 # offer to nearest N volunteers if still no reply
+  volunteer_offer_count: 3            # offer to 3 nearest available volunteers at once
+  duty_officer_alert_after_minutes: 15 # after task offered with no accept -> CC duty officer
+  immediate_help_triggers_dispatch: true
+  delivery_failure_notifies_caregiver: true
+  sla_human_reach_minutes: 60
+
+# Cooling place routing rules
+routing:
+  max_walk_minutes: 10
+  walk_speed_m_per_min: 65            # conservative senior walking speed
+  bus_hint_when_exceeds_walk: true
+
+# Vulnerability scoring weights (recorded as yes/no flags at CC enrolment; NO diagnoses)
+vulnerability:
+  high_risk_threshold: 2
+  weights:
+    age_band_75_plus: 1
+    lives_alone: 1
+    no_air_con: 1
+    mobility_needs: 1
+
+# Data refresh & confidence
+forecast:
+  horizon_hours: 24
+  ingest_interval_minutes: 15
+  open_meteo_cache_minutes: 60
+  low_confidence_spread_c: 1.5
+  nea_max_age_minutes: 45
+  fallback_center:
+    lat: 1.3020
+    lon: 103.9070
+
+# Languages supported (Tamil is text-only for TTS per build brief)
+languages:
+  text: ["en", "zh", "ms", "ta"]
+  tts: ["en", "zh", "ms"]
+
+# Alert safety footer (MUST appear in every resident, caregiver, and volunteer message)
+safety_footer:
+  en: "If this is an emergency, call 995."
+  zh: "如遇紧急情况，请拨打 995。"
+  ms: "Jika ini kecemasan, sila hubungi 995."
+  ta: "இது அவசர நிலை என்றால் 995 ஐ அழைக்கவும்."
+
+# Daily budget guards (US$10 Qwen hackathon credit)
+budget:
+  qwen_daily_token_caps:
+    qwen-flash: 150000
+    qwen-plus: 60000
+    qwen-audio-3.1-tts-flash: 40000
+    qwen3-asr-flash-realtime: 20000
+    default: 50000
+  # Approximate USD per 1M tokens (blended conservative estimate for hackathon cap logging)
+  usd_per_1m_tokens:
+    qwen-flash: 0.15
+    qwen-plus: 0.80
+    qwen-audio-3.1-tts-flash: 0.60
+    qwen3-asr-flash-realtime: 0.60
+    nosana-open: 0.00
+    default: 0.50
+  daytona:
+    max_vcpu: 1
+    max_memory_gib: 1
+    auto_stop_minutes: 5
+    delete_after_copilot_query: true
+
+# Data retention (PDPA compliance metadata)
+retention:
+  alert_reply_logs_months: 12
+  volunteer_task_days: 30

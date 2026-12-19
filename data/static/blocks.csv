@@ -1,0 +1,13 @@
+block_id,name,planning_area,lat,lon,building_density,tree_cover_pct,open_space_pct,landsat_lst_delta_c,ema_cooling_load_proxy,heat_offset_c
+MP-BLK-01,Blk 1 Marine Terrace,Marine Parade,1.3046,103.9144,0.72,18,14,2.8,0.68,1.95
+MP-BLK-02,Blk 2 Marine Terrace,Marine Parade,1.3042,103.9135,0.69,20,15,2.6,0.66,1.80
+MP-BLK-04,Blk 4 Marine Terrace,Marine Parade,1.3037,103.9125,0.65,24,18,2.2,0.63,1.50
+MP-BLK-56,Blk 56 Marine Terrace,Marine Parade,1.3054,103.9138,0.58,31,24,1.6,0.58,1.05
+MP-BLK-77,Blk 77 Marine Drive,Marine Parade,1.3025,103.9098,0.78,12,10,3.4,0.74,2.40
+MP-BLK-81,Blk 81 Marine Parade Central,Marine Parade,1.3021,103.9070,0.82,11,9,3.7,0.79,2.65
+MP-BLK-83,Blk 83 Marine Parade Central,Marine Parade,1.3016,103.9061,0.80,14,11,3.3,0.77,2.30
+MP-BLK-87,Blk 87 Marine Parade Central,Marine Parade,1.3012,103.9052,0.74,16,13,2.9,0.73,2.00
+MP-BLK-12,Blk 12 Marine Terrace,Marine Parade,1.3049,103.9154,0.54,35,28,1.4,0.55,0.85
+MP-BLK-28,Blk 28 Marine Crescent,Marine Parade,1.3032,103.9112,0.62,27,21,1.9,0.60,1.25
+MP-BLK-44,Blk 44 Marine Crescent,Marine Parade,1.3038,103.9102,0.66,22,17,2.3,0.64,1.55
+MP-BLK-62,Blk 62 Marine Drive,Marine Parade,1.3029,103.9082,0.75,15,12,3.1,0.71,2.15
